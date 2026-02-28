@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subway Clone - All Characters Unlocked</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #222; font-family: Arial, sans-serif; }
+        canvas { display: block; background: #87CEEB; margin: 0 auto; }
+        #ui { position: absolute; top: 10fpx; left: 10px; color: white; font-size: 20px; text-shadow: 2px 2px 4px #000; }
+        #menu { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; color: white; background: rgba(0,0,0,0.8); padding: 20px; border-radius: 15px; }
+        button { padding: 10px 20px; font-size: 18px; cursor: pointer; background: #ffcc00; border: none; border-radius: 5px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="ui">Score: <span id="score">0</span> | Perso: <span id="charName">Jake</span></div>
+    
+    <div id="menu">
+        <h1>SUBWAY CLONE</h1>
+        <p>TOUS LES PERSOS DÉBLOQUÉS</p>
+        <button onclick="startGame()">JOUER</button>
+        <p style="font-size: 12px;">Utilise les flèches GAUCHE / DROITE pour bouger</p>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+<script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const scoreElement = document.getElementById("score");
+
+    // --- CONFIGURATION ---
+    canvas.width = 400;
+    canvas.height = 600;
+
+    let score = 0;
+    let gameActive = false;
+    let laneWidth = canvas.width / 3;
+    
+    // Joueur
+    const player = {
+        lane: 1, // 0, 1, 2
+        y: canvas.height - 100,
+        width: 50,
+        height: 80,
+        color: "yellow" // Couleur du perso actuel
+    };
+
+    // Liste des personnages (Tous débloqués par défaut)
+    const characters = [
+        { name: "Jake", color: "#FFD700" },
+        { name: "Tricky", color: "#FF69B4" },
+        { name: "Fresh", color: "#32CD32" },
+        { name: "Yutani", color: "#9370DB" }
+    ];
+    let currentCharIndex = 0;
+
+    // Obstacles
+    let obstacles = [];
+    let gameSpeed = 5;
+
+    function startGame() {
+        document.getElementById("menu").style.display = "none";
+        score = 0;
+        obstacles = [];
+        gameSpeed = 5;
+        gameActive = true;
+        
+        // On change de perso aléatoirement à chaque partie car ils sont TOUS libres !
+        let randomChar = characters[Math.floor(Math.random() * characters.length)];
+        player.color = randomChar.color;
+        document.getElementById("charName").innerText = randomChar.name;
+        
+        update();
+    }
+
+    // Contrôles
+    window.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft" && player.lane > 0) player.lane--;
+        if (e.key === "ArrowRight" && player.lane < 2) player.lane++;
+    });
+
+    function spawnObstacle() {
+        if (Math.random() < 0.02) {
+            let lane = Math.floor(Math.random() * 3);
+            obstacles.push({
+                x: lane * laneWidth + (laneWidth/2 - 25),
+                y: -100,
+                width: 50,
+                height: 50
+            });
+        }
+    }
+
+    function update() {
+        if (!gameActive) return;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Dessiner la route (3 rails)
+        ctx.strokeStyle = "white";
+        ctx.lineWidth = 2;
+        for(let i=1; i<3; i++) {
+            ctx.beginPath();
+            ctx.moveTo(i * laneWidth, 0);
+            ctx.lineTo(i * laneWidth, canvas.height);
+            ctx.stroke();
+        }
+
+        // Dessiner le joueur
+        ctx.fillStyle = player.color;
+        let targetX = player.lane * laneWidth + (laneWidth/2 - player.width/2);
+        ctx.fillRect(targetX, player.y, player.width, player.height);
+
+        // Gérer les obstacles
+        spawnObstacle();
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+            let o = obstacles[i];
+            o.y += gameSpeed;
+            ctx.fillStyle = "red";
+            ctx.fillRect(o.x, o.y, o.width, o.height);
+
+            // Collision
+            if (o.y + o.height > player.y && o.y < player.y + player.height &&
+                o.x < targetX + player.width && o.x + o.width > targetX) {
+                gameOver();
+            }
+
+            if (o.y > canvas.height) obstacles.splice(i, 1);
+        }
+
+        score++;
+        scoreElement.innerText = Math.floor(score / 10);
+        gameSpeed += 0.001; // Le jeu accélère
+
+        requestAnimationFrame(update);
+    }
+
+    function gameOver() {
+        gameActive = false;
+        alert("GAME OVER ! Score : " + Math.floor(score / 10));
+        document.getElementById("menu").style.display = "block";
+    }
+
+</script>
+</body>
+</html>
